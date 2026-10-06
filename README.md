@@ -1,0 +1,54 @@
+# howls-devops
+
+Plugin Claude Code gồm **4 skill cho vai DevOps**, dùng cho mọi dự án, mọi tech stack, mọi hệ CI: dựng và giữ gate CI/CD, deploy môi trường test sau merge, release theo semver, health check và báo sự cố sau deploy. Hệ CI (GitHub Actions, GitLab CI, Jenkins, …) và công cụ build/deploy được phát hiện từ repo; lệnh lấy từ `.howl/config.yaml`.
+
+Dùng độc lập được; trong `howls-team`, `pm-orchestrate` (howls-pm) bật vai DevOps ở Gate 1 và nhận báo sự cố. DevOps không sửa code tính năng, test hay SRS: lỗi code/test/coverage chuyển về PM để giao dev.
+
+## Skill
+
+| Skill | Gọi khi nói | Việc |
+|---|---|---|
+| `devops-pipeline` | "dựng CI", "CI đỏ", "thêm gate coverage" | `audit` / `setup` / `fix`: gate lint → typecheck → build → unit test → C1 ≥ 90%; lỗi hạ tầng CI thì sửa, lỗi code/test thì báo PM. |
+| `devops-deploy` | "deploy test", "deploy prod", "rollback" | `prepare` / `deploy` / `rollback` theo `envs`; deploy test sau merge, prod và rollback chỉ khi bạn xác nhận. |
+| `devops-release` | "release", "chốt version", "tag" | Chọn semver từ các mục `[Unreleased]` do `dev-docs` viết, chốt CHANGELOG, bump version, tag, viết release notes. |
+| `devops-monitor` | "test/prod còn sống không", "xem log lỗi" | Health check sau deploy, gom log lỗi (đã che secret), ghi sự cố và báo PM (`pm-orchestrate`). |
+
+Luồng: `devops-pipeline` (Gate 1) → mỗi merge: `devops-deploy deploy test` → `devops-monitor check test` → sau nghiệm thu + `dev-docs`: `devops-release cut` → `devops-deploy deploy prod` (bạn xác nhận) → `devops-monitor check prod`.
+
+## An toàn
+
+- Secret chỉ qua biến môi trường / kho secret của CI; không ghi vào file, commit, log hay báo cáo (chỉ ghi tên biến).
+- Deploy prod, rollback, `git push`, push tag luôn chờ bạn xác nhận.
+
+## Cài đặt
+
+```bash
+claude plugin marketplace add https://scm.howlpendragon.io.vn/howls-skills/howls-skills.git
+claude plugin install howls-devops@howls-skills
+```
+
+Repo: https://scm.howlpendragon.io.vn/howls-skills/howls-devops.git
+
+## Cấu hình: `.howl/config.yaml`
+
+Schema đầy đủ nằm ở [README howls-dev](https://scm.howlpendragon.io.vn/howls-skills/howls-dev), mục `.howl/config.yaml`. Ví dụ phần DevOps dùng:
+
+```yaml
+commands: {lint: npm run lint, typecheck: npx tsc --noEmit, build: npm run build, test: npm test, coverage: npm run coverage}
+envs:
+  test: {deploy: "make deploy-test", url: "https://test.example", health: "/health"}
+  prod: {deploy: "make deploy-prod", url: "https://example", health: "/health"}
+```
+
+## File sinh ra trong dự án (`.howl/devops/`, nên commit vào git)
+
+```
+.howl/devops/pipeline.md                 hệ CI, bảng gate, quyết định nới gate
+.howl/devops/deploys/<date>-<env>.md     nhật ký deploy / rollback
+.howl/devops/releases/<version>.md       release notes
+.howl/devops/incidents/<date>.md         sự cố sau deploy
+```
+
+## Mở rộng theo dự án
+
+Có `.claude/skills/<skill>-x-*` trong dự án (tạo qua `pm-evolve` của howls-pm) thì skill đọc trước, luật trong đó thắng.
