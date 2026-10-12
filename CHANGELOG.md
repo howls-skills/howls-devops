@@ -2,6 +2,12 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [1.0.1] - 2026-10-12
+
+### Changed
+
+- README: thêm hướng dẫn cài bằng `npx skills` cho claude, codex, agy (project và global, kèm cấu hình agy global).
+
 ## [1.0.0] - 2026-10-07
 
 ### Added
