@@ -23,24 +23,24 @@ Luồng: `devops-pipeline` (Gate 1) → mỗi merge: `devops-deploy deploy test`
 ## Cài đặt
 
 ```bash
-claude plugin marketplace add https://scm.howlpendragon.io.vn/howls-skills/howls-skills.git
+claude plugin marketplace add https://github.com/howls-skills/howls-skills-marketplace.git
 claude plugin install howls-devops@howls-skills
 ```
 
-Repo: https://scm.howlpendragon.io.vn/howls-skills/howls-devops.git
+Repo: https://github.com/howls-skills/howls-devops.git
 
 ## Cài bằng npx skills (claude, codex, agy)
 
 Cài vào dự án (bản gốc ở `.agents/skills/`: codex và agy đọc trực tiếp, claude qua symlink `.claude/skills/`):
 
 ```bash
-npx skills add https://scm.howlpendragon.io.vn/howls-skills/howls-devops.git -a claude-code -a codex -a antigravity-cli -y
+npx skills add https://github.com/howls-skills/howls-devops.git -a claude-code -a codex -a antigravity-cli -y
 ```
 
 Cài global (bản gốc `~/.agents/skills`, symlink sang `~/.claude/skills`, `~/.codex/skills`): thêm `-g`.
 
 ```bash
-npx skills add https://scm.howlpendragon.io.vn/howls-skills/howls-devops.git -a claude-code -a codex -a antigravity-cli -y -g
+npx skills add https://github.com/howls-skills/howls-devops.git -a claude-code -a codex -a antigravity-cli -y -g
 ```
 
 agy global: agy không đọc `~/.gemini/antigravity-cli/skills`; tạo một lần (thư mục config dùng chung cho mọi account hag):
@@ -51,7 +51,7 @@ printf '{"entries":[{"path":"%s/.agents/skills"}]}\n' "$HOME" > ~/.gemini/config
 
 ## Cấu hình: `.howl/config.yaml`
 
-Schema đầy đủ nằm ở [README howls-dev](https://scm.howlpendragon.io.vn/howls-skills/howls-dev), mục `.howl/config.yaml`. Ví dụ phần DevOps dùng:
+Schema đầy đủ nằm ở [README howls-dev](https://github.com/howls-skills/howls-dev), mục `.howl/config.yaml`. Ví dụ phần DevOps dùng:
 
 ```yaml
 commands: {lint: npm run lint, typecheck: npx tsc --noEmit, build: npm run build, test: npm test, coverage: npm run coverage}
@@ -59,6 +59,8 @@ envs:
   test: {deploy: "make deploy-test", url: "https://test.example", health: "/health"}
   prod: {deploy: "make deploy-prod", url: "https://example", health: "/health"}
 ```
+
+`health` là đường dẫn (`/health`, nối vào `url`) hoặc URL tuyệt đối (`https://…`, dùng nguyên); cả hai đều hợp lệ.
 
 ## File sinh ra trong dự án (`.howl/devops/`, nên commit vào git)
 

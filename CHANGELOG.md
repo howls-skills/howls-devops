@@ -2,6 +2,21 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [1.1.0] - 2026-11-13
+
+### Added
+
+- `devops-monitor check <env> [<slug>]`: khi có `<slug>` và `.howl/ba/design/<slug>.md` có chuỗi kiểm tra sau deploy, chạy danh sách đó sau health check và báo từng bước; không có thì báo rõ, không đoán.
+
+### Changed
+
+- Link cài đặt và link repo trỏ về GitHub (`github.com/howls-skills`, nguồn chuẩn); scm là bản dự phòng.
+- `health` trong `.howl/config.yaml` nhận đường dẫn hoặc URL tuyệt đối; ví dụ cấu hình trong `devops-deploy` và README ghi rõ cả hai dạng.
+
+### Fixed
+
+- `devops-monitor check`: `health` là URL đầy đủ (bắt đầu bằng `http`) được dùng nguyên, không còn bị nối thêm vào `url`.
+
 ## [1.0.1] - 2026-10-12
 
 ### Changed

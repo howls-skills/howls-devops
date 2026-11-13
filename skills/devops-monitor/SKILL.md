@@ -3,10 +3,10 @@ name: devops-monitor
 description: 'DevOps role: checks health after a deploy, reads error logs, and reports incidents to PM. Use right
   after devops-deploy, when an environment seems down or slow, or when the user asks "is test/prod healthy",
   "check logs", "what broke". Health URLs come from `.howl/config.yaml` `envs`; log sources are detected from the
-  deploy tooling. Commands: `check <env>` · `logs <env> [since]` · `incident <env>`.
+  deploy tooling. Commands: `check <env> [<slug>]` · `logs <env> [since]` · `incident <env>`.
   Output: `.howl/devops/incidents/<date>.md`. Not for: fixing app code (dev-bugfix), feature testing (tester-run),
   bug evidence (tester-evidence), rolling back (devops-deploy), planning (pm-orchestrate).'
-argument-hint: "check <env> | logs <env> [since] | incident <env>"
+argument-hint: "check <env> [<slug>] | logs <env> [since] | incident <env>"
 ---
 # devops-monitor
 
@@ -17,13 +17,16 @@ Observes and reports; never changes code, tests, the SRS or the running environm
 
 ## Config
 `envs.<env>.url` + `envs.<env>.health` from `.howl/config.yaml` (schema: README of howls-dev, section
-`.howl/config.yaml`). No `health` → try `GET <url>` and say the check is shallow. No `url` → `monitor: no url
+`.howl/config.yaml`). `health` is a path or an absolute URL: starts with `http` → use it as is, otherwise
+request `<url><health>`. No `health` → try `GET <url>` and say the check is shallow. No `url` → `monitor: no url
 for <env>`; do not guess.
 
 ## Commands
-- **`check <env>`**: `curl -fsS -m 10 -o /dev/null -w '%{http_code} %{time_total}' <url><health>`, up to 3 tries
-  10 s apart (new deploys warm up). Pass = 2xx within 3 tries. Also note the deployed ref when the endpoint or
-  platform exposes it. Fail → run `logs`, then `incident`.
+- **`check <env> [<slug>]`**: `curl -fsS -m 10 -o /dev/null -w '%{http_code} %{time_total}' <target>` (`<target>`
+  per Config), up to 3 tries 10 s apart (new deploys warm up). Pass = 2xx within 3 tries. Also note the deployed
+  ref when the endpoint or platform exposes it. Fail → run `logs`, then `incident`. With `<slug>` and a
+  post-deploy verification sequence in `.howl/ba/design/<slug>.md`, run that list after the health check and
+  report each step; no design or no list → say so, do not guess.
 - **`logs <env> [since]`**: default since = last deploy time in `.howl/devops/deploys/`. Read from the tool that
   runs the env (`docker compose logs`, `kubectl logs`, `journalctl`, the platform CLI, CI deploy job log). Keep
   only errors/warnings, group identical lines with a count, show at most 20 groups. Mask tokens, passwords,

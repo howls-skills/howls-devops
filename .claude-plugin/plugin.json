@@ -1,6 +1,6 @@
 {
   "name": "howls-devops",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Bộ skill DevOps cho Claude Code, dùng cho mọi tech stack và mọi hệ CI: devops-pipeline dựng/kiểm tra CI/CD với gate lint/typecheck/build/unit test + độ phủ C1; devops-deploy deploy môi trường test sau merge, deploy prod và rollback chỉ khi người dùng xác nhận; devops-release chốt CHANGELOG [Unreleased], đánh version theo semver, tag, viết release notes; devops-monitor health check sau deploy, đọc log lỗi, báo sự cố về PM. Secret chỉ qua biến môi trường; kết quả ghi trong .howl/devops/.",
   "author": {
     "name": "Howl"

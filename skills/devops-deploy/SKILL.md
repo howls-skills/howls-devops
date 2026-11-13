@@ -23,6 +23,7 @@ envs:
   test: {deploy: "make deploy-test", url: "https://test.example", health: "/health"}
   prod: {deploy: "make deploy-prod", url: "https://example", health: "/health"}
 ```
+- `health` is a path (`/health`, appended to `url`) or an absolute URL (`https://…`, used as is); both are valid.
 - No `envs.<env>.deploy` → detect from the repo (`Makefile` targets, `docker-compose*.yml`, `Dockerfile`,
   Helm charts / `k8s/`, Terraform, `Procfile`, platform files such as `fly.toml`, `vercel.json`, `netlify.toml`,
   `serverless.yml`, a deploy job in CI). Show the detected command and get the user's OK once; never invent one.
