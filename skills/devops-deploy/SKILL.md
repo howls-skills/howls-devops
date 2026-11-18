@@ -1,12 +1,9 @@
 ---
 name: devops-deploy
-description: 'DevOps role: prepares environments and deploys the app — to `test` after each merge, to `prod` or a
-  rollback only after the user confirms. Use when a feature is merged and must reach the test environment, when the
-  test environment must be prepared at Gate 1, for a prod release, or to roll back a bad deploy. Deploy commands,
-  URLs and health endpoints come from `.howl/config.yaml` `envs`; tooling is detected from the repo. Commands:
-  `prepare <env>` · `deploy <env> [ref]` · `rollback <env> [to-ref]`. Output: `.howl/devops/deploys/<date>-<env>.md`.
-  Not for: CI gate setup (devops-pipeline), versioning and tags (devops-release), post-deploy watching
-  (devops-monitor), fixing app code (dev-bugfix), testing features (tester-run), planning (pm-orchestrate).'
+description: 'DevOps role: prepares environments and deploys a known commit, to `test` after each merge and to
+  `prod` or a rollback only after the user confirms, and records each deploy. Use when a merged feature must reach
+  the test environment, to prepare it at Gate 1, for a prod release, or to roll back a bad deploy ("deploy",
+  "triển khai", "rollback"). Not for: post-deploy watching (devops-monitor), versioning and tags (devops-release).'
 argument-hint: "prepare <env> | deploy <env> [ref] | rollback <env> [to-ref]"
 ---
 # devops-deploy
@@ -17,13 +14,14 @@ If `.claude/skills/devops-deploy-x-*` exists, read it first; its rules win (cons
 Gets a known commit onto an environment and records it. Never edits feature code, tests or the SRS.
 
 ## Config
-`.howl/config.yaml` (canonical schema: README of howls-dev, section `.howl/config.yaml`):
+`.howl/config.yaml` `envs` (schema: README of howls-dev, section `.howl/config.yaml`); this section owns what `envs`
+means for every DevOps skill:
 ```yaml
 envs:
   test: {deploy: "make deploy-test", url: "https://test.example", health: "/health"}
   prod: {deploy: "make deploy-prod", url: "https://example", health: "/health"}
 ```
-- `health` is a path (`/health`, appended to `url`) or an absolute URL (`https://…`, used as is); both are valid.
+- `health` is a path appended to the env `url`, unless it starts with `http`; then it is used as is.
 - No `envs.<env>.deploy` → detect from the repo (`Makefile` targets, `docker-compose*.yml`, `Dockerfile`,
   Helm charts / `k8s/`, Terraform, `Procfile`, platform files such as `fly.toml`, `vercel.json`, `netlify.toml`,
   `serverless.yml`, a deploy job in CI). Show the detected command and get the user's OK once; never invent one.
@@ -44,7 +42,7 @@ envs:
 
 ## Rules
 - Secrets only from environment variables (or the platform's secret store). Never write a value to a file,
-  commit, command line echo, log or deploy record; record variable names only.
+  commit, command line echo, log or record; record variable names only. Every DevOps skill follows this rule.
 - Prod deploy, any rollback, and any `git push` / tag push need explicit user confirmation in this conversation.
 - Deploy failure or failed health check → no retry loop: record it and report to PM (`pm-orchestrate`) as
   `deploy: <env> <ref> failed — <cause> — <record path>`; PM routes to dev or devops.

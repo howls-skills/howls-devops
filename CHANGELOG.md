@@ -2,6 +2,21 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [1.2.0] - 2026-11-18
+
+Cô đọng: mỗi luật một chủ.
+
+### Added
+
+- `devops-pipeline`: check do `pm-case-study retro` đề xuất được thêm thành một mục `commands:` và một bước CI.
+
+### Changed
+
+- `devops-pipeline`: lỗi code / test / coverage chuyển qua PM sang `dev-implement` (trước đây ghi `dev-bugfix`, vốn chỉ nhận bug batch của tester).
+- Cấu hình `envs` và luật `health` (đường dẫn nối vào `url`, hoặc dùng nguyên khi bắt đầu bằng `http`) có một chủ là `devops-deploy` `## Config`; `devops-monitor` trỏ về đó.
+- Cổng C1 và thứ tự tìm lệnh trỏ về `dev-implement` `coverage.md` và `dev-review` `check.md`; cách ghi thống nhất `C1: statement-only (<tool>)`.
+- Mô tả của 4 skill rút từ ~570–760 xuống ≤ 450 ký tự.
+
 ## [1.1.0] - 2026-11-13
 
 ### Added

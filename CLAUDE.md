@@ -23,5 +23,5 @@ Standalone Claude Code plugin (4 skills in `skills/`: `devops-pipeline`, `devops
 - `SKILL.md` ≤ 150 lines; add `references/` only when really needed.
 - Do not put project names, real URLs, personal names, machine paths or specific tech stacks in skills: commands come from `.howl/config.yaml` or are detected from the repo.
 - Skill names follow the constitution `pm-evolve/references/constitution.md` (howls-pm): `<role>-<function>`; project skills `<skill>-x-<slug>`.
-- Safety: secrets only via environment variables; prod deploy, rollback, push and push tag always wait for user confirmation; never edit feature code, tests or the SRS.
+- Safety rules live in the skills (secrets: `devops-deploy`; prod deploy, rollback, push and tag push wait for the user in each skill that does them); never edit feature code, tests or the SRS.
 - A rule lives in one skill only; elsewhere link by skill name.

@@ -2,10 +2,8 @@
 name: devops-monitor
 description: 'DevOps role: checks health after a deploy, reads error logs, and reports incidents to PM. Use right
   after devops-deploy, when an environment seems down or slow, or when the user asks "is test/prod healthy",
-  "check logs", "what broke". Health URLs come from `.howl/config.yaml` `envs`; log sources are detected from the
-  deploy tooling. Commands: `check <env> [<slug>]` · `logs <env> [since]` · `incident <env>`.
-  Output: `.howl/devops/incidents/<date>.md`. Not for: fixing app code (dev-bugfix), feature testing (tester-run),
-  bug evidence (tester-evidence), rolling back (devops-deploy), planning (pm-orchestrate).'
+  "check logs", "what broke", "kiểm tra môi trường". Not for: rolling back (devops-deploy), bug evidence from
+  testing (tester-evidence).'
 argument-hint: "check <env> [<slug>] | logs <env> [since] | incident <env>"
 ---
 # devops-monitor
@@ -16,10 +14,8 @@ If `.claude/skills/devops-monitor-x-*` exists, read it first; its rules win (con
 Observes and reports; never changes code, tests, the SRS or the running environment.
 
 ## Config
-`envs.<env>.url` + `envs.<env>.health` from `.howl/config.yaml` (schema: README of howls-dev, section
-`.howl/config.yaml`). `health` is a path or an absolute URL: starts with `http` → use it as is, otherwise
-request `<url><health>`. No `health` → try `GET <url>` and say the check is shallow. No `url` → `monitor: no url
-for <env>`; do not guess.
+Health target = `envs.<env>.health` resolved against `envs.<env>.url` per `devops-deploy` `## Config`. No `health`
+→ try `GET <url>` and say the check is shallow. No `url` → `monitor: no url for <env>`; do not guess.
 
 ## Commands
 - **`check <env> [<slug>]`**: `curl -fsS -m 10 -o /dev/null -w '%{http_code} %{time_total}' <target>` (`<target>`
@@ -36,8 +32,7 @@ for <env>`; do not guess.
   Suggest rollback when prod is affected, but rollback itself is `devops-deploy rollback` and needs the user's OK.
 
 ## Rules
-- Read-only. Secrets only from environment variables (for authenticated health/log access); never echoed,
-  written to files or kept in log excerpts.
+- Read-only. Secrets (authenticated health/log access): `devops-deploy` rules.
 - Do not diagnose root cause in code: give the symptom, the first failing log line and the deploy ref; PM routes
   to dev (`dev-bugfix`) or devops.
 

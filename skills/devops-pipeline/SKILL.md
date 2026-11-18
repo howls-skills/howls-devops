@@ -1,12 +1,9 @@
 ---
 name: devops-pipeline
 description: 'DevOps role: sets up, checks and fixes the CI/CD pipeline so every merge passes the lint, typecheck,
-  build and unit-test gate plus the C1 (branch) coverage >= 90% gate. Use when a project has no CI yet, when the
-  gate is missing a step, when CI is red for infrastructure reasons, or at Gate 1 when DevOps is enabled. Detects
-  the CI system (GitHub Actions, GitLab CI, Jenkins, others) and the build tooling from the repo; commands come from
-  `.howl/config.yaml` `commands`. Commands: `audit` · `setup` · `fix <run|job>`. Output: `.howl/devops/pipeline.md`.
-  Not for: writing feature code or tests (dev-implement), failing tests or coverage gaps (dev-bugfix via PM),
-  code review (dev-review), deploying (devops-deploy), planning (pm-orchestrate).'
+  build, unit-test and C1 coverage gate. Use when a project has no CI yet, when the gate is missing a step, when
+  CI is red for infrastructure reasons, or at Gate 1 when DevOps is enabled ("CI", "pipeline", "CI đỏ"). Not for:
+  code, tests or coverage gaps (dev-implement via PM), deploying (devops-deploy).'
 argument-hint: "audit | setup | fix <run|job>"
 ---
 # devops-pipeline
@@ -18,13 +15,12 @@ Owns the CI/CD definition files and the gate they enforce. Never edits feature c
 
 ## Gate (canonical for the role)
 Every pipeline run on a merge request and on the main branch runs, in order, stopping at the first failure:
-`lint` → `typecheck` → `build` → `test` → `coverage` (C1 branch coverage >= 90%).
-- Commands: `.howl/config.yaml` `commands.<step>` (schema: README of howls-dev, section `.howl/config.yaml`).
-  Missing key → detect from the repo (`package.json` scripts, `pyproject.toml`, `pom.xml`, `build.gradle`,
-  `go.mod`, `Cargo.toml`, `Makefile`, `CLAUDE.md` / `AGENTS.md`). Nothing found → the step is
+`lint` → `typecheck` → `build` → `test` → `coverage`.
+- Commands: lookup order of `dev-review` `references/check.md` (§ 1). Nothing found → the step is
   `pending: no <step> command`; never invent a command.
-- Coverage tool reports statement coverage only → record `coverage: statement only (<tool>)` in `pipeline.md`
-  and gate on what exists; do not fake a branch number.
+- `coverage` enforces the C1 gate of `dev-implement` `references/coverage.md` (threshold, scope, and
+  `C1: statement-only (<tool>)` for tools without branch data).
+- A check proposed by a `pm-case-study` retro is added here as a `.howl/config.yaml` `commands:` entry and a CI step.
 
 ## Detect the CI system
 | Marker | System |
@@ -45,12 +41,11 @@ Several markers → treat the one that runs on merge requests as primary; list t
   Jenkins console). Classify:
   - infrastructure (runner, cache, image, missing tool, timeout, CI config) → fix the CI file;
   - code, test or coverage failure → do not fix; send to PM (`pm-orchestrate`) as
-    `pipeline: <job> fails — <one-line cause> — log <ref>` so PM routes it to dev.
+    `pipeline: <job> fails — <one-line cause> — log <ref>` so PM routes it to dev (`dev-implement`).
 
 ## Rules
 - Secrets only through the CI system's secret store, read as environment variables (`${{ secrets.X }}`,
-  masked GitLab variables, Jenkins credentials). Never write a secret value to a file, commit, log or
-  `pipeline.md`; mask it if a log echoes it.
+  masked GitLab variables, Jenkins credentials); otherwise `devops-deploy` rules. Mask a value a log echoes.
 - Pushing CI changes to a remote needs explicit user confirmation.
 - Do not weaken the gate (skip a step, lower the threshold, `allow_failure`, `continue-on-error`) without the
   user's explicit decision, recorded in `pipeline.md`.
@@ -62,7 +57,7 @@ ci: <system> · files: <paths> · updated: <YYYY-MM-DD>
 | Step | Command | Job | Status |
 |---|---|---|---|
 | lint | <cmd> | <job> | ok / missing / pending: no lint command |
-coverage: C1 >= 90% (<tool>) | statement only (<tool>)
+coverage: C1 (<tool>) | C1: statement-only (<tool>)
 secrets: <NAMES only>
 decisions: <user-approved deviations>
 ```

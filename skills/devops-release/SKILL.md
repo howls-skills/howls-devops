@@ -1,11 +1,9 @@
 ---
 name: devops-release
-description: 'DevOps role: cuts a release — picks the semver version from the CHANGELOG `[Unreleased]` sections
-  written by dev-docs, finalizes the CHANGELOG, bumps the version source, tags, and writes release notes. Use after
-  Gate 2 acceptance and dev-docs, before a prod deploy, or when the user says "release", "cut a version", "tag".
-  Commands: `plan` · `cut [version]`. Output: `.howl/devops/releases/<version>.md`.
-  Not for: writing changelog bullets or README (dev-docs), deploying (devops-deploy), acceptance (tester-report),
-  code changes (dev-implement), planning (pm-orchestrate).'
+description: 'DevOps role: cuts a release: picks the semver version from the CHANGELOG `[Unreleased]` sections,
+  finalizes the CHANGELOG, bumps the version source, tags and writes release notes. Use after Gate 2 acceptance and
+  dev-docs, before a prod deploy, or when the user says "release", "cut a version", "tag", "phát hành". Not for:
+  writing changelog bullets (dev-docs), deploying (devops-deploy).'
 argument-hint: "plan | cut [version]"
 ---
 # devops-release
@@ -40,7 +38,7 @@ bullets itself — missing or unclear bullets go back to dev via PM (`pm-orchest
      user confirmation. Prod deploy follows via `devops-deploy deploy prod vX.Y.Z`.
 
 ## Rules
-- Secrets (registry/host tokens) only from environment variables; never written to files, notes or logs.
+- Secrets (registry/host tokens): `devops-deploy` rules.
 - Never move or delete an existing tag; a bad release gets a new patch version.
 
 ## Output: `.howl/devops/releases/<version>.md`
