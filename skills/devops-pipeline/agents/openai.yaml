@@ -1,0 +1,5 @@
+interface:
+  display_name: "DevOps Pipeline"
+  short_description: "Audit, set up and fix CI/CD lint/typecheck/build/test/C1 gates."
+policy:
+  allow_implicit_invocation: false

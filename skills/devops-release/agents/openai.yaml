@@ -1,0 +1,5 @@
+interface:
+  display_name: "DevOps Release"
+  short_description: "Cut a semver release, finalize CHANGELOG, tag and write release notes."
+policy:
+  allow_implicit_invocation: false

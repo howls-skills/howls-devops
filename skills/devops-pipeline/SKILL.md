@@ -1,9 +1,7 @@
 ---
 name: devops-pipeline
-description: 'DevOps role: sets up, checks and fixes the CI/CD pipeline so every merge passes the lint, typecheck,
-  build, unit-test and C1 coverage gate. Use when a project has no CI yet, when the gate is missing a step, when
-  CI is red for infrastructure reasons, or at Gate 1 when DevOps is enabled ("CI", "pipeline", "CI đỏ"). Not for:
-  code, tests or coverage gaps (dev-implement via PM), deploying (devops-deploy).'
+description: 'Audit, set up and fix CI/CD pipelines enforcing lint, typecheck, build, unit test and C1 coverage gates.'
+disable-model-invocation: true
 argument-hint: "audit | setup | fix <run|job>"
 ---
 # devops-pipeline

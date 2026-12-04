@@ -1,0 +1,5 @@
+interface:
+  display_name: "DevOps Deploy"
+  short_description: "Prepare environments, deploy commits to test/prod and rollback."
+policy:
+  allow_implicit_invocation: false

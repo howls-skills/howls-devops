@@ -1,9 +1,7 @@
 ---
 name: devops-deploy
-description: 'DevOps role: prepares environments and deploys a known commit, to `test` after each merge and to
-  `prod` or a rollback only after the user confirms, and records each deploy. Use when a merged feature must reach
-  the test environment, to prepare it at Gate 1, for a prod release, or to roll back a bad deploy ("deploy",
-  "triển khai", "rollback"). Not for: post-deploy watching (devops-monitor), versioning and tags (devops-release).'
+description: 'Prepare environments, deploy commits to test/prod (prod & rollback require confirmation), and log deploys.'
+disable-model-invocation: true
 argument-hint: "prepare <env> | deploy <env> [ref] | rollback <env> [to-ref]"
 ---
 # devops-deploy

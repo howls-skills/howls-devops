@@ -2,6 +2,18 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [2.0.0] - 2026-12-04
+
+### Changed
+
+- **BREAKING:** đặt `disable-model-invocation: true` (+ `agents/openai.yaml`) và mô tả 1 dòng ngắn cho cả 4 skill `devops-pipeline`, `devops-deploy`, `devops-release`, `devops-monitor` để cắt hoàn toàn always-loaded context load khi DevOps không bật; PM gọi qua đường dẫn `file:` trong brief hoặc người dùng gọi trực tiếp `/devops-*`.
+
+## [1.2.1] - 2026-11-24
+
+### Changed
+
+- README: account agy gọi bằng `howl agy` thay cho `hag`.
+
 ## [1.2.0] - 2026-11-18
 
 Cô đọng: mỗi luật một chủ.

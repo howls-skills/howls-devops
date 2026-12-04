@@ -1,9 +1,7 @@
 ---
 name: devops-release
-description: 'DevOps role: cuts a release: picks the semver version from the CHANGELOG `[Unreleased]` sections,
-  finalizes the CHANGELOG, bumps the version source, tags and writes release notes. Use after Gate 2 acceptance and
-  dev-docs, before a prod deploy, or when the user says "release", "cut a version", "tag", "phát hành". Not for:
-  writing changelog bullets (dev-docs), deploying (devops-deploy).'
+description: 'Cut a semver release from CHANGELOG [Unreleased]: bump version, finalize changelog, tag and write release notes.'
+disable-model-invocation: true
 argument-hint: "plan | cut [version]"
 ---
 # devops-release

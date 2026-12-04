@@ -1,9 +1,7 @@
 ---
 name: devops-monitor
-description: 'DevOps role: checks health after a deploy, reads error logs, and reports incidents to PM. Use right
-  after devops-deploy, when an environment seems down or slow, or when the user asks "is test/prod healthy",
-  "check logs", "what broke", "kiểm tra môi trường". Not for: rolling back (devops-deploy), bug evidence from
-  testing (tester-evidence).'
+description: 'Check post-deploy health, summarize masked error logs and file incident records to PM.'
+disable-model-invocation: true
 argument-hint: "check <env> [<slug>] | logs <env> [since] | incident <env>"
 ---
 # devops-monitor

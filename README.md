@@ -2,7 +2,7 @@
 
 Plugin Claude Code gồm **4 skill cho vai DevOps**, dùng cho mọi dự án, mọi tech stack, mọi hệ CI: dựng và giữ gate CI/CD, deploy môi trường test sau merge, release theo semver, health check và báo sự cố sau deploy. Hệ CI (GitHub Actions, GitLab CI, Jenkins, …) và công cụ build/deploy được phát hiện từ repo; lệnh lấy từ `.howl/config.yaml`.
 
-Dùng độc lập được; trong `howls-team`, `pm-orchestrate` (howls-pm) bật vai DevOps ở Gate 1 và nhận báo sự cố. DevOps không sửa code tính năng, test hay SRS: lỗi code/test/coverage chuyển về PM để giao dev.
+Dùng độc lập được qua `/devops-*`; trong `howls-team`, `pm-orchestrate` (howls-pm) bật vai DevOps ở Gate 1, truyền đường dẫn `file:` trong brief và nhận báo sự cố. Cả 4 skill đặt `disable-model-invocation: true` để không tốn context load khi DevOps tắt. DevOps không sửa code tính năng, test hay SRS: lỗi code/test/coverage chuyển về PM để giao dev.
 
 ## Skill
 
@@ -43,7 +43,7 @@ Cài global (bản gốc `~/.agents/skills`, symlink sang `~/.claude/skills`, `~
 npx skills add https://github.com/howls-skills/howls-devops.git -a claude-code -a codex -a antigravity-cli -y -g
 ```
 
-agy global: agy không đọc `~/.gemini/antigravity-cli/skills`; tạo một lần (thư mục config dùng chung cho mọi account hag):
+agy global: agy không đọc `~/.gemini/antigravity-cli/skills`; tạo một lần (thư mục config dùng chung cho mọi account `howl agy`):
 
 ```bash
 printf '{"entries":[{"path":"%s/.agents/skills"}]}\n' "$HOME" > ~/.gemini/config/skills.json

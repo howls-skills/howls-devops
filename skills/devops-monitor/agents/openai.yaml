@@ -1,0 +1,5 @@
+interface:
+  display_name: "DevOps Monitor"
+  short_description: "Check post-deploy health, inspect masked logs and report incidents."
+policy:
+  allow_implicit_invocation: false
