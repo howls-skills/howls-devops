@@ -4,6 +4,8 @@ Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semant
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-14
+
 ### Added
 
 - Bước tất định chuyển vào script (mỗi script có `--help`, `--self-check`, mã thoát 0/1/2): `devops-release/scripts/release.mjs plan|cut [--apply]` (version từ tag cuối hoặc file version, bump semver có luật pre-1.0, chặn khi `[Unreleased]` rỗng, chốt CHANGELOG + khung release notes, chỉ in lệnh bump/commit/tag); `devops-monitor/scripts/` `health.sh`, `group-logs.sh`, `incident.sh`; `devops-deploy/scripts/` `env.mjs`, `detect-deploy.sh`, `prepare.sh` (chỉ in tên biến), `record.sh add|history`; `devops-pipeline/scripts/` `detect-ci.sh`, `ci-log.sh`.
