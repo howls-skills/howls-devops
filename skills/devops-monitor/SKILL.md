@@ -11,21 +11,23 @@ If `.claude/skills/devops-monitor-x-*` exists, read it first; its rules win (con
 
 Observes and reports; never changes code, tests, the SRS or the running environment.
 
-## Config
-Health target = `envs.<env>.health` resolved against `envs.<env>.url` per `devops-deploy` `## Config`. No `health`
-→ try `GET <url>` and say the check is shallow. No `url` → `monitor: no url for <env>`; do not guess.
+## Scripts
+In `scripts/` (paths relative to this skill; need the `howls-lib` skill; `--help` for flags, `--self-check`):
+`health.sh <url>` (`curl -fsS -m 10`, 3 tries 10 s apart, pass = 2xx; exit 0/1) · `group-logs.sh [file…]` or stdin
+(error/warn lines, masked, grouped with counts, top 20) · `incident.sh <env> <ref> "<symptom>"` (appends the record).
+Target: `../devops-deploy/scripts/env.mjs <env>` (`devops-deploy` `## Config`); `shallow` there → say the check is
+shallow; exit 1 or `no url` → `monitor: no url for <env>`, do not guess.
 
 ## Commands
-- **`check <env> [<slug>]`**: `curl -fsS -m 10 -o /dev/null -w '%{http_code} %{time_total}' <target>` (`<target>`
-  per Config), up to 3 tries 10 s apart (new deploys warm up). Pass = 2xx within 3 tries. Also note the deployed
-  ref when the endpoint or platform exposes it. Fail → run `logs`, then `incident`. With `<slug>` and a
+- **`check <env> [<slug>]`**: `health.sh "$(../devops-deploy/scripts/env.mjs <env> --field health)"`. Also note the
+  deployed ref when the endpoint or platform exposes it. Fail → run `logs`, then `incident`. With `<slug>` and a
   post-deploy verification sequence in `.howl/ba/design/<slug>.md`, run that list after the health check and
   report each step; no design or no list → say so, do not guess.
-- **`logs <env> [since]`**: default since = last deploy time in `.howl/devops/deploys/`. Read from the tool that
-  runs the env (`docker compose logs`, `kubectl logs`, `journalctl`, the platform CLI, CI deploy job log). Keep
-  only errors/warnings, group identical lines with a count, show at most 20 groups. Mask tokens, passwords,
-  cookies and personal data before showing or saving anything.
-- **`incident <env>`**: write the incident record (below) and report to PM (`pm-orchestrate`):
+- **`logs <env> [since]`**: default since = newest line of `../devops-deploy/scripts/record.sh history <env> 1`.
+  Pick the tool that runs the env (`docker compose logs`, `kubectl logs`, `journalctl`, the platform CLI, CI deploy
+  job log) and pipe it through `group-logs.sh`; show and save only its output.
+- **`incident <env>`**: pipe `### Errors` (the `group-logs.sh` rows), `### Impact`, `### Next` into `incident.sh`,
+  then report to PM (`pm-orchestrate`):
   `incident: <env> <ref> — <symptom> — <suspected area> — .howl/devops/incidents/<date>.md`.
   Suggest rollback when prod is affected, but rollback itself is `devops-deploy rollback` and needs the user's OK.
 
@@ -35,7 +37,7 @@ Health target = `envs.<env>.health` resolved against `envs.<env>.url` per `devop
   to dev (`dev-bugfix`) or devops.
 
 ## Output: `.howl/devops/incidents/<YYYY-MM-DD>.md`
-One file per day; append a section per incident:
+`incident.sh` writes the heading and the `detected:` line; you supply the rest on stdin:
 ```md
 ## <HH:MM> <env> <ref> — <one-line symptom>
 detected: check | logs | user · health: <code, time> · since deploy: <record path>

@@ -14,29 +14,27 @@ Owns the CI/CD definition files and the gate they enforce. Never edits feature c
 ## Gate (canonical for the role)
 Every pipeline run on a merge request and on the main branch runs, in order, stopping at the first failure:
 `lint` → `typecheck` → `build` → `test` → `coverage`.
-- Commands: lookup order of `dev-review` `references/check.md` (§ 1). Nothing found → the step is
-  `pending: no <step> command`; never invent a command.
+- Commands: `../howls-lib/scripts/resolve-cmds.mjs [dir] --json` (lookup order of `dev-review` `references/check.md`
+  § 1). A `"pending"` step is `pending: no <step> command`; never invent a command.
 - `coverage` enforces the C1 gate of `dev-implement` `references/coverage.md` (threshold, scope, and
   `C1: statement-only (<tool>)` for tools without branch data).
 - A check proposed by a `pm-case-study` retro is added here as a `.howl/config.yaml` `commands:` entry and a CI step.
 
-## Detect the CI system
-| Marker | System |
-|---|---|
-| `.github/workflows/*.yml` | GitHub Actions |
-| `.gitlab-ci.yml` | GitLab CI |
-| `Jenkinsfile` | Jenkins |
-| `.circleci/config.yml`, `azure-pipelines.yml`, `bitbucket-pipelines.yml`, `.drone.yml`, `.woodpecker.yml` | that system |
-| none | ask the user which system; default to the git host's native CI |
-Several markers → treat the one that runs on merge requests as primary; list the others in `pipeline.md`.
+## Scripts
+Paths relative to this skill's directory; they need the `howls-lib` skill; each has `--help`, `--self-check`.
+- `scripts/detect-ci.sh [dir]` — one line per CI system found (GitHub Actions, GitLab CI, Jenkins, CircleCI, Azure,
+  Bitbucket, Drone, Woodpecker) with its files, then `ci: <primary> (also: …)`; primary = the one triggered on merge
+  requests. Exit 1 `ci: none — suggest …` → ask the user; default to the git host's native CI.
+- `scripts/ci-log.sh <run|job> [--host github|gitlab]` — failing log through `gh run view --log-failed` or
+  `glab ci trace`, masked, last 300 lines. Other CI (Jenkins console, …): read it there and pipe it through
+  `../howls-lib/scripts/mask-secrets.sh`.
 
 ## Commands
-- **`audit`**: read the CI files, map each gate step to a job (`ok | missing | wrong command | not blocking`),
-  check caching, secret usage and branch triggers. Write `pipeline.md`; change nothing.
+- **`audit`**: `detect-ci.sh`; read the CI files, map each gate step to a job (`ok | missing | wrong command | not
+  blocking`), check caching, secret usage and branch triggers. Write `pipeline.md`; change nothing.
 - **`setup`**: add or complete the gate in the detected system, reusing existing jobs and runners. Show the diff and
   wait for the user's OK before writing. Pin action/image versions; cache dependencies by lockfile hash.
-- **`fix <run|job>`**: read the failing log (CLI of the CI system: `gh run view --log-failed`, `glab ci trace`,
-  Jenkins console). Classify:
+- **`fix <run|job>`**: `ci-log.sh <run|job>`, then classify:
   - infrastructure (runner, cache, image, missing tool, timeout, CI config) → fix the CI file;
   - code, test or coverage failure → do not fix; send to PM (`pm-orchestrate`) as
     `pipeline: <job> fails — <one-line cause> — log <ref>` so PM routes it to dev (`dev-implement`).

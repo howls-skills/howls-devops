@@ -2,6 +2,17 @@
 
 Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- Bước tất định chuyển vào script (mỗi script có `--help`, `--self-check`, mã thoát 0/1/2): `devops-release/scripts/release.mjs plan|cut [--apply]` (version từ tag cuối hoặc file version, bump semver có luật pre-1.0, chặn khi `[Unreleased]` rỗng, chốt CHANGELOG + khung release notes, chỉ in lệnh bump/commit/tag); `devops-monitor/scripts/` `health.sh`, `group-logs.sh`, `incident.sh`; `devops-deploy/scripts/` `env.mjs`, `detect-deploy.sh`, `prepare.sh` (chỉ in tên biến), `record.sh add|history`; `devops-pipeline/scripts/` `detect-ci.sh`, `ci-log.sh`.
+
+### Changed
+
+- 4 SKILL.md chỉ còn điều phối + phán đoán, gọi script thay cho lệnh viết tay; lệnh cổng lấy từ `howls-lib` `resolve-cmds.mjs`.
+- Plugin nay phụ thuộc skill `howls-lib` (`changelog.mjs`, `mask-secrets.sh`, `append-record.sh`, `howl-config.mjs`); tìm theo `HOWLS_LIB` → thư mục skills chứa skill → `~/.agents/skills` → `~/.claude/skills`.
+
 ## [2.0.0] - 2026-12-04
 
 ### Changed
