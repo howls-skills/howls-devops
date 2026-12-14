@@ -21,7 +21,7 @@ shallow; exit 1 or `no url` → `monitor: no url for <env>`, do not guess.
 ## Commands
 - **`check <env> [<slug>]`**: `health.sh "$(../devops-deploy/scripts/env.mjs <env> --field health)"`. Also note the
   deployed ref when the endpoint or platform exposes it. Fail → run `logs`, then `incident`. With `<slug>` and a
-  post-deploy verification sequence in `.howl/ba/design/<slug>.md`, run that list after the health check and
+  post-deploy verification sequence in `.howl/ba/design/<slug>.html` (legacy `.md` of an older run), run that list after the health check and
   report each step; no design or no list → say so, do not guess.
 - **`logs <env> [since]`**: default since = newest line of `../devops-deploy/scripts/record.sh history <env> 1`.
   Pick the tool that runs the env (`docker compose logs`, `kubectl logs`, `journalctl`, the platform CLI, CI deploy

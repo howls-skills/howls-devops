@@ -2,7 +2,9 @@
 // release.mjs — plans and prepares a semver release from CHANGELOG.md [Unreleased] (devops-release).
 //   release.mjs plan [X.Y.Z]            current version, proposed version + reason, version files, tag; changes nothing
 //   release.mjs cut [X.Y.Z] [--apply]   checks clean tree + main branch + free tag; with --apply: changelog cut
-//                                       (howls-lib changelog.mjs) and .howl/devops/releases/<X.Y.Z>.md notes skeleton
+//                                       (howls-lib changelog.mjs) and .howl/devops/releases/<X.Y.Z>.html notes skeleton
+//                                       (templates/notes.template.html wrapped by howls-lib html-doc.mjs)
+//       [--lang xx]                     language of the notes page (DOC_LANG), default vi
 //   release.mjs --self-check
 // Current version: newest semver tag merged into HEAD (its prefix, e.g. "v", is kept), else the first version source
 // (package.json, pyproject.toml, Cargo.toml, .claude-plugin/plugin.json, VERSION, build.gradle[.kts]; pom.xml listed only).
@@ -14,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // howls-lib/scripts: $HOWLS_LIB, <skills dir>/howls-lib (as called, then symlinks resolved), ~/.agents/skills, ~/.claude/skills
 function findLib(name) {
@@ -115,12 +117,34 @@ function sectionOf(text, version) { // finalized "## [X] - date" block, verbatim
   return lines.slice(i + 1, j).join('\n').trim();
 }
 
-function main(argv) {
+// changelog Markdown -> HTML: ### headings, -/* bullets (flattened), paragraphs; inline `code`, **bold**, [text](url).
+// ponytail: line-based subset of what changelog.mjs writes; nested lists and tables come out flat.
+function mdToHtml(md) {
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\(([^)\s"]+)\)/g, (_, t, u) => (/^(https?:|mailto:|#|\/|\.\/|\.\.\/)/i.test(u) ? '<a href="' + u + '">' + t + '</a>' : t));
+  const out = []; let list = false;
+  const close = () => { if (list) { out.push('</ul>'); list = false; } };
+  for (const l of md.split('\n')) {
+    let m;
+    if (!l.trim()) close();
+    else if ((m = l.match(/^#{3,6}\s+(.*)/))) { close(); out.push('<h3>' + inline(m[1]) + '</h3>'); }
+    else if ((m = l.match(/^\s*[-*]\s+(.*)/))) { if (!list) { out.push('<ul>'); list = true; } out.push('<li>' + inline(m[1]) + '</li>'); }
+    else if (list && /^\s/.test(l)) out[out.length - 1] = out[out.length - 1].replace(/<\/li>$/, ' ' + inline(l.trim()) + '</li>');
+    else { close(); out.push('<p>' + inline(l.trim()) + '</p>'); }
+  }
+  close();
+  return out.join('\n');
+}
+
+async function main(argv) {
+  const li = argv.indexOf('--lang'), lang = li >= 0 ? argv[li + 1] : undefined;
+  if (li >= 0) argv = argv.filter((_, i) => i !== li && i !== li + 1);
   const args = argv.filter((a) => !a.startsWith('--')), apply = argv.includes('--apply');
-  const bad = argv.find((a) => a.startsWith('--') && a !== '--apply');
+  const bad = argv.find((a) => a.startsWith('--') && a !== '--apply') || (li >= 0 && !/^[A-Za-z-]+$/.test(lang || '') && '--lang');
   if (argv.includes('-h') || argv.includes('--help')) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1).filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n')); return 0; }
   const [cmd, explicit] = args;
-  if (bad || !['plan', 'cut'].includes(cmd) || args.length > 2 || (apply && cmd !== 'cut')) { console.error('release.mjs: usage: plan [X.Y.Z] | cut [X.Y.Z] [--apply] | --self-check'); return 2; }
+  if (bad || !['plan', 'cut'].includes(cmd) || args.length > 2 || (apply && cmd !== 'cut')) { console.error('release.mjs: usage: plan [X.Y.Z] | cut [X.Y.Z] [--apply] [--lang xx] | --self-check'); return 2; }
   if (!git('rev-parse', '--git-dir')) { console.log('release: blocked — not a git repository'); return 1; }
   const p = plan(explicit);
   if (p.blocked) { console.log('release: blocked — ' + p.blocked); return 1; }
@@ -131,25 +155,26 @@ function main(argv) {
   if (git('status', '--porcelain')) blocks.push('working tree not clean');
   if (branch !== main) blocks.push('on ' + branch + ', not ' + main);
   if (git('rev-parse', '--verify', '--quiet', 'refs/tags/' + p.newTag)) blocks.push('tag ' + p.newTag + ' already exists');
-  const notes = path.join('.howl', 'devops', 'releases', p.next + '.md');
+  const notes = path.join('.howl', 'devops', 'releases', p.next + '.html');
   if (fs.existsSync(notes)) blocks.push(notes + ' already exists');
   if (blocks.length) { console.log('release: blocked — ' + blocks.join('; ')); return 1; }
   console.log('checks: clean tree, on ' + main + ', tag free (gate green + Gate 2 accepted: confirm with PM)');
   if (!apply) { console.log('release: cut ' + p.newTag + ' ready — rerun with --apply to write CHANGELOG.md + ' + notes); return 0; }
+  const { wrap, fill } = await import(pathToFileURL(findLib('html-doc.mjs')).href); // before the cut: a missing lib changes nothing
   const date = today();
   const r = spawnSync(process.execPath, [p.lib, 'cut', p.next, '--date', date], { encoding: 'utf8' });
   process.stdout.write(r.stdout || '');
   if (r.status !== 0) { console.log('release: blocked — changelog cut failed: ' + (r.stderr || r.stdout).trim()); return 1; }
   const prev = p.tag ? p.tag.tag : 'none';
   fs.mkdirSync(path.dirname(notes), { recursive: true });
-  fs.writeFileSync(notes, [
-    '# ' + p.newTag + ' — ' + date,
-    'previous: ' + prev + ' · bump: ' + (p.bump === 'explicit' ? 'explicit (' + p.next + ')' : p.bump) + ' because ' + p.reason,
-    '## Highlights', '<!-- fill: 2-5 user-facing lines drawn from the changelog -->',
-    '## Changes', sectionOf(fs.readFileSync('CHANGELOG.md', 'utf8'), p.next),
-    '## Upgrade notes', '<!-- fill: breaking changes, migrations, new env vars (names only); "none" if none -->', '',
-  ].join('\n'));
-  console.log('notes: ' + notes + ' (fill Highlights + Upgrade notes)');
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const tpl = fs.readFileSync(fileURLToPath(new URL('../templates/notes.template.html', import.meta.url)), 'utf8');
+  fs.writeFileSync(notes, wrap(fill(tpl, {
+    TAG: esc(p.newTag), VERSION: esc(p.next), DATE: date, PREVIOUS: esc(prev),
+    BUMP: esc(p.bump === 'explicit' ? 'explicit (' + p.next + ')' : p.bump), REASON: esc(p.reason),
+    CHANGES: mdToHtml(sectionOf(fs.readFileSync('CHANGELOG.md', 'utf8'), p.next)), // last: its text is never re-filled
+  }), { lang }), { flag: 'wx' });
+  console.log('notes: ' + notes + ' (fill the summary, Highlights + Upgrade notes)');
   console.log('next (after the user OKs the diff): ' + (p.sources.length ? 'bump version files (above); ' : '') + 'git add -A && git commit -m "chore(release): ' + p.newTag + '" && git tag -a ' + p.newTag + ' -m "' + p.newTag + '"');
   console.log('release: ' + p.newTag + ' prepared (CHANGELOG + notes written; not committed, not tagged)');
   return 0;
@@ -158,6 +183,7 @@ function main(argv) {
 function selfCheck() {
   const ok = (c, m) => { if (!c) { console.log('self-check: FAIL — ' + m); process.exit(1); } };
   process.env.HOWLS_LIB = path.dirname(findLib('changelog.mjs')); // children run from the resolved path
+  findLib('html-doc.mjs');
   const me = fileURLToPath(import.meta.url);
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'release-'));
   const sh = (...a) => execFileSync('git', a, { cwd: d, stdio: 'ignore', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
@@ -192,17 +218,22 @@ function selfCheck() {
     const before = fs.readFileSync(path.join(d, 'CHANGELOG.md'), 'utf8');
     r = run('cut');
     ok(r.status === 0 && /ready — rerun with --apply/.test(last(r)) && fs.readFileSync(path.join(d, 'CHANGELOG.md'), 'utf8') === before, 'dry cut changes nothing');
-    r = run('cut', '--apply');
+    ok(run('cut', '--lang').status === 2, '--lang without value -> 2');
+    r = run('cut', '--apply', '--lang', 'en');
     ok(r.status === 0 && last(r) === 'release: v2.0.0 prepared (CHANGELOG + notes written; not committed, not tagged)', 'cut: ' + r.stdout + r.stderr);
-    const notes = fs.readFileSync(path.join(d, '.howl/devops/releases/2.0.0.md'), 'utf8');
-    ok(/^# v2\.0\.0 — \d{4}-\d{2}-\d{2}\nprevious: v1\.2\.3 · bump: major because BREAKING marker\n/.test(notes) && notes.includes('## Changes\n### Changed\n\n- **BREAKING:** x\n## Upgrade notes'), 'notes: ' + notes);
+    const notes = fs.readFileSync(path.join(d, '.howl/devops/releases/2.0.0.html'), 'utf8');
+    ok(notes.startsWith('<!doctype html>') && notes.includes('<html lang="en">') && /<title>v2\.0\.0 — \d{4}-\d{2}-\d{2}<\/title>/.test(notes), 'notes shell: ' + notes.slice(0, 400));
+    ok(notes.includes('previous: <code>v1.2.3</code> · bump: major because BREAKING marker'), 'notes previous/bump');
+    ok(notes.includes('<h2>Changes</h2>\n<h3>Changed</h3>\n<ul>\n<li><strong>BREAKING:</strong> x</li>\n</ul>\n\n<h2>Upgrade notes</h2>'), 'notes changes: ' + notes);
+    ok((notes.match(/<!-- fill:/g) || []).length === 3 && !/\{\{[A-Z_]+\}\}/.test(notes), 'fill parts kept, no placeholder left');
+    ok(mdToHtml('### Fixed\n\n- a `<b>` & [x](https://e.x)\n  more\n* b\ntext') === '<h3>Fixed</h3>\n<ul>\n<li>a <code>&lt;b&gt;</code> &amp; <a href="https://e.x">x</a> more</li>\n<li>b</li>\n</ul>\n<p>text</p>', 'mdToHtml: ' + mdToHtml('### Fixed\n\n- a `<b>` & [x](https://e.x)\n  more\n* b\ntext'));
     ok(/## \[Unreleased\]\n\n## \[2\.0\.0\] - /.test(fs.readFileSync(path.join(d, 'CHANGELOG.md'), 'utf8')), 'changelog cut');
     ok(!fs.existsSync(path.join(d, 'CHANGELOG.md.bak')), 'tracked clean changelog: no .bak');
     ok(run('plan', '--bogus').status === 2, 'bad flag -> 2');
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
-  console.log('self-check: ok (empty -> blocked, patch/minor/major, pre-1.0, explicit, tag prefix, branch + clean checks, dry vs --apply cut, notes)');
+  console.log('self-check: ok (empty -> blocked, patch/minor/major, pre-1.0, explicit, tag prefix, branch + clean checks, dry vs --apply cut, HTML notes + --lang, changelog -> HTML)');
   return 0;
 }
 
 const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
-if (isMain) process.exit(process.argv[2] === '--self-check' ? selfCheck() : main(process.argv.slice(2)));
+if (isMain) process.exit(process.argv[2] === '--self-check' ? selfCheck() : await main(process.argv.slice(2)));

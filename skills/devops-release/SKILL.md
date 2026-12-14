@@ -27,10 +27,10 @@ semver tag (else a version file), bumps from `[Unreleased]`: `BREAKING` or `### 
   Report it; change nothing.
 - **`cut [version]`**:
   1. Gate green (`devops-pipeline`) and Gate 2 accepted (from PM); `release.mjs cut [version]` says `ready`.
-  2. `release.mjs cut [version] --apply`: finalizes CHANGELOG.md (dated section, fresh `[Unreleased]`, compare links)
-     and writes the notes skeleton. It never edits version files, commits, tags or pushes.
+  2. `release.mjs cut [version] --apply --lang <DOC_LANG>`: finalizes CHANGELOG.md (dated section, fresh `[Unreleased]`,
+     compare links) and writes the notes skeleton. It never edits version files, commits, tags or pushes.
   3. Bump the version source(s) with the printed commands; lockfile version fields only through the ecosystem tool.
-  4. Fill `Highlights` and `Upgrade notes` in the notes file; show the diff; commit `chore(release): vX.Y.Z`
+  4. Fill the `<!-- fill -->` parts of the notes file; show the diff; commit `chore(release): vX.Y.Z`
      after the user's OK.
   5. Tag with the printed `git tag -a` command (it follows the existing tag prefix).
   6. Pushing the commit or tag, and creating a hosted release (`gh release`, `glab release`), need explicit
@@ -40,16 +40,11 @@ semver tag (else a version file), bumps from `[Unreleased]`: `BREAKING` or `### 
 - Secrets (registry/host tokens): `devops-deploy` rules.
 - Never move or delete an existing tag; a bad release gets a new patch version.
 
-## Output: `.howl/devops/releases/<version>.md`
-Skeleton from `cut --apply`; you fill the two `<!-- fill -->` parts:
-```md
-# vX.Y.Z — <YYYY-MM-DD>
-previous: vA.B.C · bump: <major|minor|patch> because <section>
-## Highlights
-<2-5 user-facing lines drawn from the changelog>
-## Changes
-<the finalized changelog section, verbatim>
-## Upgrade notes
-<breaking changes, migrations, new env vars (names only); "none" if none>
-```
+## Output: `.howl/devops/releases/<version>.html`
+Skeleton from `cut --apply`: `templates/notes.template.html` wrapped by howls-lib `html-doc.mjs` (HTML rules:
+`../howls-lib/references/html-doc.md`). Title, previous tag + bump reason and `Changes` (the finalized changelog
+section) are written for you; fill the three `<!-- fill -->` parts: a plain-language summary, `Highlights` (2-5
+user-facing lines) and `Upgrade notes` (breaking changes, migrations, new env var names; "none" if none). A
+user-visible change may get a real screenshot in `<version>.assets/` (optional slot under `Highlights`). Notes of
+older releases stay `.md`.
 Last line of every reply: `release: <vX.Y.Z tagged (not pushed) | pushed | blocked: reason>`.

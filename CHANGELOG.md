@@ -4,6 +4,13 @@ Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semant
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-15
+
+### Changed
+
+- **BREAKING:** `devops-release cut --apply` ghi release notes ra `.howl/devops/releases/<version>.html` thay cho `.md`. Trang dựng từ `templates/notes.template.html` qua `html-doc.mjs` của `howls-lib`, có đoạn tóm tắt bằng lời thường, mục `Changes` chuyển từ CHANGELOG sang HTML và chỗ đặt ảnh chụp màn hình cho thay đổi người dùng nhìn thấy. Release notes `.md` của các bản cũ giữ nguyên.
+- `release.mjs` nhận thêm `--lang <DOC_LANG>` (mặc định `vi`) cho ngôn ngữ trang release notes; cần bản `howls-lib` có `html-doc.mjs`.
+
 ## [2.1.1] - 2026-12-14
 
 ### Security

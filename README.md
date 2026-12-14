@@ -69,7 +69,7 @@ envs:
 ```
 .howl/devops/pipeline.md                 hệ CI, bảng gate, quyết định nới gate
 .howl/devops/deploys/<date>-<env>.md     nhật ký deploy / rollback
-.howl/devops/releases/<version>.md       release notes
+.howl/devops/releases/<version>.html     release notes (HTML, mở bằng trình duyệt)
 .howl/devops/incidents/<date>.md         sự cố sau deploy
 ```
 
