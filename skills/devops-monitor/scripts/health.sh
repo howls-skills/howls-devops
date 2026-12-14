@@ -8,8 +8,9 @@ set -euo pipefail
 
 check() {
   local url=$1 tries=${HEALTH_TRIES:-3} wait=${HEALTH_WAIT:-10} i out
+  case $url in http://* | https://*) ;; *) echo "health: $url fail — not an http(s) URL" >&2; return 2 ;; esac
   for ((i = 1; i <= tries; i++)); do
-    if out=$(curl -fsS -m 10 -o /dev/null -w '%{http_code} %{time_total}' "$url" 2>&1) && [ "${out%%[!0-9]*}" -ge 200 ] && [ "${out%%[!0-9]*}" -lt 300 ]; then
+    if out=$(curl -fsS -m 10 -o /dev/null -w '%{http_code} %{time_total}' --url "$url" 2>&1) && [ "${out%%[!0-9]*}" -ge 200 ] && [ "${out%%[!0-9]*}" -lt 300 ]; then
       echo "try $i: $out"
       echo "health: $url ok ${out% *} ${out#* }s"; return 0
     fi

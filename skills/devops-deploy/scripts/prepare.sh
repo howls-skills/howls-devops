@@ -27,8 +27,9 @@ prepare() {
     case $v in [A-Za-z_]*) ;; *) echo "prepare.sh: bad variable name $v" >&2; return 2 ;; esac
     if [ -n "$(printenv "$v" || true)" ]; then echo "var: $v set"; else echo "var: $v MISSING"; missing="$missing, var $v"; fi
   done
+  case ${url:-http://} in http://* | https://*) ;; *) echo "prepare.sh: url must be http(s)://… — got $url" >&2; return 2 ;; esac
   if [ -n "$url" ]; then
-    code=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$url" 2>/dev/null || true)
+    code=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' --url "$url" 2>/dev/null || true)
     if [ -n "$code" ] && [ "$code" != 000 ]; then echo "url: reachable ($code)"; else echo "url: UNREACHABLE"; missing="$missing, url unreachable"; fi
   else
     echo "url: none in config"

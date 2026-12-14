@@ -28,7 +28,7 @@ function findLib(name) {
 export function resolveEnv(e) {
   const url = e && e.url ? String(e.url) : null, h = e && e.health ? String(e.health) : null;
   let health = null;
-  if (h && /^http/i.test(h)) health = h;
+  if (h && /^https?:\/\//i.test(h)) health = h;
   else if (url) health = h ? url.replace(/\/+$/, '') + '/' + h.replace(/^\/+/, '') : url;
   return { deploy: e && e.deploy ? String(e.deploy) : null, url, health, shallow: !h && !!url };
 }
@@ -51,6 +51,7 @@ async function main(argv) {
   const envs = (r.config && r.config.envs) || {};
   const e = envs[name];
   const res = resolveEnv(e);
+  for (const v of [res.url, res.health]) if (v && !/^https?:\/\/[^\s]+$/i.test(v)) { console.error('env.mjs: url/health must be http(s)://… — got ' + JSON.stringify(v)); return 2; }
   if (field) { if (!e || !res[field]) return 1; console.log(res[field]); return 0; }
   if (json) { console.log(JSON.stringify({ env: name, configured: !!e, config: r.file, ...res })); return e ? 0 : 1; }
   if (!e) { console.log('env: ' + name + ' not configured (configured: ' + (Object.keys(envs).join(', ') || 'none') + (r.file ? '' : '; no .howl/config.yaml') + ')'); return 1; }

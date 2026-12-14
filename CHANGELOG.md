@@ -4,6 +4,12 @@ Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semant
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-14
+
+### Security
+
+- `devops-monitor/scripts/health.sh`, `devops-deploy/scripts/prepare.sh`: truyền URL cho curl bằng `--url` và chỉ nhận `http(s)://`; `env.mjs` từ chối url/health không phải http(s) — chặn chèn tham số curl (vd `-K`) từ `.howl/config.yaml`.
+
 ## [2.1.0] - 2026-12-14
 
 ### Added
