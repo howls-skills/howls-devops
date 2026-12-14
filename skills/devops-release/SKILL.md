@@ -13,25 +13,26 @@ Turns `[Unreleased]` into a versioned release. Never edits feature code, tests o
 bullets itself — missing or unclear bullets go back to dev via PM (`pm-orchestrate`).
 
 ## Version
-- Current version: last `vX.Y.Z` tag, else the version source of the repo (`package.json`, `pyproject.toml`,
-  `Cargo.toml`, `pom.xml`, `build.gradle`, a `VERSION` file, `CLAUDE.md` rule). Several sources → bump all.
-- Bump from `## [Unreleased]` sections (Keep a Changelog):
-  - any `BREAKING` marker or `### Removed` of public behavior → **major**;
-  - `### Added`, or `### Changed` compatible → **minor**;
-  - only `### Fixed`, `### Security`, docs → **patch**.
-  Pre-1.0 projects: major → minor. A `[version]` argument overrides; say so in the notes.
-- `[Unreleased]` empty or missing → stop: `release: blocked — nothing in [Unreleased]`.
+`scripts/release.mjs` (relative to this skill; needs the `howls-lib` skill; `--help`, `--self-check`) reads the last
+semver tag (else a version file), bumps from `[Unreleased]`: `BREAKING` or `### Removed` → major; `### Added` /
+`### Changed` / `### Deprecated` → minor; else patch; pre-1.0 major → minor. Exit 1 = `release: blocked — <reason>`
+(empty `[Unreleased]` included): report it, stop. Your judgment:
+- `### Removed` of non-public behavior, or an incompatible `### Changed` without `BREAKING`: decide, pass `X.Y.Z`
+  and say so in the notes; unclear → back to dev via PM.
+- Version sources the script cannot see (a `CLAUDE.md` rule, other files) → bump them too; a `warning:` that
+  version files differ from the tag → resolve with the user before `cut`.
 
 ## Commands
-- **`plan`**: show current version, proposed version + reason, the sections that drove it, version files to touch,
-  tag name. Change nothing.
+- **`plan`**: `release.mjs plan [version]` → current, proposed + reason, version files with their bump command, tag.
+  Report it; change nothing.
 - **`cut [version]`**:
-  1. Check: clean tree, on main branch, gate green (`devops-pipeline`), Gate 2 accepted (from PM).
-  2. CHANGELOG: rename `## [Unreleased]` to `## [X.Y.Z] - <YYYY-MM-DD>`, add a fresh empty `## [Unreleased]` above,
-     update compare links if the file has them. Keep bullets verbatim.
-  3. Bump the version source(s); refresh lockfile version fields only through the ecosystem tool.
-  4. Write release notes; show the diff; commit `chore(release): vX.Y.Z` after the user's OK.
-  5. `git tag -a vX.Y.Z -m "vX.Y.Z"` (follow an existing tag pattern if the repo uses another).
+  1. Gate green (`devops-pipeline`) and Gate 2 accepted (from PM); `release.mjs cut [version]` says `ready`.
+  2. `release.mjs cut [version] --apply`: finalizes CHANGELOG.md (dated section, fresh `[Unreleased]`, compare links)
+     and writes the notes skeleton. It never edits version files, commits, tags or pushes.
+  3. Bump the version source(s) with the printed commands; lockfile version fields only through the ecosystem tool.
+  4. Fill `Highlights` and `Upgrade notes` in the notes file; show the diff; commit `chore(release): vX.Y.Z`
+     after the user's OK.
+  5. Tag with the printed `git tag -a` command (it follows the existing tag prefix).
   6. Pushing the commit or tag, and creating a hosted release (`gh release`, `glab release`), need explicit
      user confirmation. Prod deploy follows via `devops-deploy deploy prod vX.Y.Z`.
 
@@ -40,6 +41,7 @@ bullets itself — missing or unclear bullets go back to dev via PM (`pm-orchest
 - Never move or delete an existing tag; a bad release gets a new patch version.
 
 ## Output: `.howl/devops/releases/<version>.md`
+Skeleton from `cut --apply`; you fill the two `<!-- fill -->` parts:
 ```md
 # vX.Y.Z — <YYYY-MM-DD>
 previous: vA.B.C · bump: <major|minor|patch> because <section>

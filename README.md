@@ -22,6 +22,8 @@ Luồng: `devops-pipeline` (Gate 1) → mỗi merge: `devops-deploy deploy test`
 
 ## Cài đặt
 
+Script trong `skills/*/scripts/` cần skill **`howls-lib`** (thư viện script dùng chung của bộ howls): cài cạnh các skill này (`~/.agents/skills/howls-lib` hoặc `~/.claude/skills/howls-lib`), hoặc đặt biến `HOWLS_LIB` trỏ tới thư mục `howls-lib/scripts`. Mỗi script có `--help` và `--self-check`.
+
 ```bash
 claude plugin marketplace add https://github.com/howls-skills/howls-skills-marketplace.git
 claude plugin install howls-devops@howls-skills
