@@ -10,10 +10,10 @@ Dùng độc lập được qua `/devops-*`; trong `howls-team`, `pm-orchestrate
 |---|---|---|
 | `devops-pipeline` | "dựng CI", "CI đỏ", "thêm gate coverage" | `audit` / `setup` / `fix`: gate lint → typecheck → build → unit test → C1 ≥ 90%; lỗi hạ tầng CI thì sửa, lỗi code/test thì báo PM. |
 | `devops-deploy` | "deploy test", "deploy prod", "rollback" | `prepare` / `deploy` / `rollback` theo `envs`; deploy test sau merge, prod và rollback chỉ khi bạn xác nhận. |
-| `devops-release` | "release", "chốt version", "tag" | Chọn semver từ các mục `[Unreleased]` do `dev-docs` viết, chốt CHANGELOG, bump version, tag, viết release notes. |
+| `devops-release` | "release", "chốt version", "tag" | Chọn semver từ các mục `[Unreleased]` do `dev-docs` viết, chốt CHANGELOG, bump version, viết release notes, đối chiếu ba nơi ghi version (`release.mjs verify`) rồi mới tag. Tài liệu chưa cập nhật thì không chốt được version. |
 | `devops-monitor` | "test/prod còn sống không", "xem log lỗi" | Health check sau deploy, gom log lỗi (đã che secret), ghi sự cố và báo PM (`pm-orchestrate`). |
 
-Luồng: `devops-pipeline` (Gate 1) → mỗi merge: `devops-deploy deploy test` → `devops-monitor check test` → sau nghiệm thu + `dev-docs`: `devops-release cut` → `devops-deploy deploy prod` (bạn xác nhận) → `devops-monitor check prod`.
+Luồng: `devops-pipeline` (Gate 1) → mỗi merge: `devops-deploy deploy test` → `devops-monitor check test` → tài liệu đã cập nhật và nghiệm thu xong: `devops-release cut` → `devops-deploy deploy prod` (bạn xác nhận) → `devops-monitor check prod`.
 
 ## An toàn
 

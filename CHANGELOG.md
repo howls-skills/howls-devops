@@ -4,6 +4,18 @@ Format theo [Keep a Changelog](https://keepachangelog.com), version theo [Semant
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-17
+
+### Added
+
+- `release.mjs verify`: trước khi tag, đối chiếu version mới nhất trong `CHANGELOG.md` với mọi file version và file release notes. Lệch nhau hoặc thiếu file thì thoát mã 1 và nêu tên file.
+
+### Changed
+
+- **BREAKING:** `release.mjs cut` bị chặn khi dự án có `.howl/index.html` mà `wiki.mjs check` của `howls-lib` chưa đạt. Dự án chưa có wiki không bị ảnh hưởng.
+- `devops-release`: sau khi bump version, đóng dấu lại các trang wiki trích dẫn file version rồi build lại wiki trước khi commit.
+- `[Unreleased]` chỉ có nhóm `Internal` thì tăng patch.
+
 ## [3.0.0] - 2026-12-15
 
 ### Changed

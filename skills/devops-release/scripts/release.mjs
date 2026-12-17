@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 // release.mjs — plans and prepares a semver release from CHANGELOG.md [Unreleased] (devops-release).
 //   release.mjs plan [X.Y.Z]            current version, proposed version + reason, version files, tag; changes nothing
-//   release.mjs cut [X.Y.Z] [--apply]   checks clean tree + main branch + free tag; with --apply: changelog cut
+//   release.mjs cut [X.Y.Z] [--apply]   checks clean tree + main branch + free tag + a green howls-lib `wiki.mjs check`
+//                                       (only when .howl/index.html exists); with --apply: changelog cut
 //                                       (howls-lib changelog.mjs) and .howl/devops/releases/<X.Y.Z>.html notes skeleton
 //                                       (templates/notes.template.html wrapped by howls-lib html-doc.mjs)
 //       [--lang xx]                     language of the notes page (DOC_LANG), default vi
+//   release.mjs verify                  before tagging: newest "## [X.Y.Z]" of CHANGELOG.md == every readable version
+//                                       file == an existing .howl/devops/releases/<X.Y.Z>.html; exit 1 otherwise
 //   release.mjs --self-check
 // Current version: newest semver tag merged into HEAD (its prefix, e.g. "v", is kept), else the first version source
 // (package.json, pyproject.toml, Cargo.toml, .claude-plugin/plugin.json, VERSION, build.gradle[.kts]; pom.xml listed only).
-// Bump: BREAKING or "### Removed" -> major · Added / Changed / Deprecated -> minor · else patch; pre-1.0: major -> minor.
+// Bump: BREAKING or "### Removed" -> major · Added / Changed / Deprecated -> minor · else (Fixed, Security, Internal
+// only, ...) patch; pre-1.0: major -> minor.
 // An explicit X.Y.Z overrides (must be greater than current). Version files are NOT edited: the ecosystem command is
 // printed. Commit and tag stay with the skill, after the user's OK (commands printed).
 // Exit 0 ok · 1 blocked · 2 bad call / no howls-lib. Last line: "release: plan vX.Y.Z (…)" | "release: blocked — …" | "release: …".
@@ -101,6 +105,26 @@ function printPlan(p) {
   console.log('tag: ' + p.newTag);
 }
 
+function verify() {
+  const m = (read('CHANGELOG.md') || '').match(/^## \[(\d+\.\d+\.\d+[^\]]*)\]/m);
+  if (!m) { console.log('release: blocked — verify: no released "## [X.Y.Z]" section in CHANGELOG.md'); return 1; }
+  const v = m[1], notes = path.join('.howl', 'devops', 'releases', v + '.html');
+  const files = versionSources().filter((s) => s.version);
+  const bad = files.filter((s) => s.version !== v).map((s) => s.file + ' ' + s.version);
+  if (!fs.existsSync(notes)) bad.push(notes + ' missing');
+  if (bad.length) { console.log('release: blocked — verify ' + v + ': ' + bad.join('; ')); return 1; }
+  console.log('release: verify ' + v + ' ok (CHANGELOG.md' + files.map((s) => ', ' + s.file).join('') + ', ' + notes + ')');
+  return 0;
+}
+
+function wikiCheck() { // null = green or no wiki; else the reason that blocks the cut
+  if (!fs.existsSync(path.join('.howl', 'index.html'))) return null;
+  const r = spawnSync(process.execPath, [findLib('wiki.mjs'), 'check'], { encoding: 'utf8' });
+  if (r.status === 0) return null;
+  const last = ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
+  return 'wiki check failed (' + (last || 'exit ' + r.status) + ') — fix through dev-docs';
+}
+
 function mainBranch() {
   const head = git('symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD');
   if (head) return head.replace(/^origin\//, '');
@@ -144,8 +168,9 @@ async function main(argv) {
   const bad = argv.find((a) => a.startsWith('--') && a !== '--apply') || (li >= 0 && !/^[A-Za-z-]+$/.test(lang || '') && '--lang');
   if (argv.includes('-h') || argv.includes('--help')) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1).filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n')); return 0; }
   const [cmd, explicit] = args;
-  if (bad || !['plan', 'cut'].includes(cmd) || args.length > 2 || (apply && cmd !== 'cut')) { console.error('release.mjs: usage: plan [X.Y.Z] | cut [X.Y.Z] [--apply] [--lang xx] | --self-check'); return 2; }
+  if (bad || !['plan', 'cut', 'verify'].includes(cmd) || args.length > (cmd === 'verify' ? 1 : 2) || (apply && cmd !== 'cut')) { console.error('release.mjs: usage: plan [X.Y.Z] | cut [X.Y.Z] [--apply] [--lang xx] | verify | --self-check'); return 2; }
   if (!git('rev-parse', '--git-dir')) { console.log('release: blocked — not a git repository'); return 1; }
+  if (cmd === 'verify') return verify();
   const p = plan(explicit);
   if (p.blocked) { console.log('release: blocked — ' + p.blocked); return 1; }
   printPlan(p);
@@ -157,8 +182,10 @@ async function main(argv) {
   if (git('rev-parse', '--verify', '--quiet', 'refs/tags/' + p.newTag)) blocks.push('tag ' + p.newTag + ' already exists');
   const notes = path.join('.howl', 'devops', 'releases', p.next + '.html');
   if (fs.existsSync(notes)) blocks.push(notes + ' already exists');
+  const wiki = wikiCheck();
+  if (wiki) blocks.push(wiki);
   if (blocks.length) { console.log('release: blocked — ' + blocks.join('; ')); return 1; }
-  console.log('checks: clean tree, on ' + main + ', tag free (gate green + Gate 2 accepted: confirm with PM)');
+  console.log('checks: clean tree, on ' + main + ', tag free, wiki ' + (fs.existsSync(path.join('.howl', 'index.html')) ? 'check green' : 'absent') + ' (gate green + Gate 2 accepted: confirm with PM)');
   if (!apply) { console.log('release: cut ' + p.newTag + ' ready — rerun with --apply to write CHANGELOG.md + ' + notes); return 0; }
   const { wrap, fill } = await import(pathToFileURL(findLib('html-doc.mjs')).href); // before the cut: a missing lib changes nothing
   const date = today();
@@ -182,8 +209,13 @@ async function main(argv) {
 
 function selfCheck() {
   const ok = (c, m) => { if (!c) { console.log('self-check: FAIL — ' + m); process.exit(1); } };
-  process.env.HOWLS_LIB = path.dirname(findLib('changelog.mjs')); // children run from the resolved path
+  // children run from a copy of howls-lib whose wiki.mjs is a stub: STUB_WIKI set -> prints it and exits 1
+  const real = path.dirname(findLib('changelog.mjs'));
   findLib('html-doc.mjs');
+  const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'release-lib-'));
+  for (const f of fs.readdirSync(real)) if (f !== 'wiki.mjs') fs.symlinkSync(path.join(real, f), path.join(lib, f));
+  fs.writeFileSync(path.join(lib, 'wiki.mjs'), "console.log(process.env.STUB_WIKI || 'wiki: ok (stub)'); process.exit(process.env.STUB_WIKI ? 1 : 0);\n");
+  process.env.HOWLS_LIB = lib;
   const me = fileURLToPath(import.meta.url);
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'release-'));
   const sh = (...a) => execFileSync('git', a, { cwd: d, stdio: 'ignore', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
@@ -203,6 +235,8 @@ function selfCheck() {
     sh('tag', 'v0.3.1');
     cl('### Added\n\n- feat\n\n### Fixed\n\n- fix\n'); commit();
     ok(last(run('plan')) === 'release: plan v0.4.0 (minor)', 'minor');
+    cl('### Internal\n\n- refactor\n'); commit();
+    ok(last(run('plan')) === 'release: plan v0.3.2 (patch)', 'Internal only -> patch');
     cl('### Changed\n\n- **BREAKING:** x\n'); commit();
     r = run('plan'); ok(last(r) === 'release: plan v0.4.0 (minor)' && r.stdout.includes('pre-1.0'), 'pre-1.0 major -> minor: ' + r.stdout);
     ok(run('plan', '0.3.0').status === 1, 'explicit lower -> blocked');
@@ -215,6 +249,12 @@ function selfCheck() {
     fs.writeFileSync(path.join(d, 'dirty'), 'x');
     ok(/working tree not clean/.test(last(run('cut'))), 'clean check');
     fs.rmSync(path.join(d, 'dirty'));
+    fs.mkdirSync(path.join(d, '.howl')); fs.writeFileSync(path.join(d, '.howl/index.html'), 'x'); commit();
+    process.env.STUB_WIKI = 'wiki: 2 problem(s)';
+    r = run('cut');
+    ok(r.status === 1 && last(r) === 'release: blocked — wiki check failed (wiki: 2 problem(s)) — fix through dev-docs', 'red wiki blocks cut: ' + r.stdout);
+    delete process.env.STUB_WIKI;
+    ok(/wiki check green/.test(run('cut').stdout), 'green wiki passes');
     const before = fs.readFileSync(path.join(d, 'CHANGELOG.md'), 'utf8');
     r = run('cut');
     ok(r.status === 0 && /ready — rerun with --apply/.test(last(r)) && fs.readFileSync(path.join(d, 'CHANGELOG.md'), 'utf8') === before, 'dry cut changes nothing');
@@ -230,8 +270,16 @@ function selfCheck() {
     ok(/## \[Unreleased\]\n\n## \[2\.0\.0\] - /.test(fs.readFileSync(path.join(d, 'CHANGELOG.md'), 'utf8')), 'changelog cut');
     ok(!fs.existsSync(path.join(d, 'CHANGELOG.md.bak')), 'tracked clean changelog: no .bak');
     ok(run('plan', '--bogus').status === 2, 'bad flag -> 2');
-  } finally { fs.rmSync(d, { recursive: true, force: true }); }
-  console.log('self-check: ok (empty -> blocked, patch/minor/major, pre-1.0, explicit, tag prefix, branch + clean checks, dry vs --apply cut, HTML notes + --lang, changelog -> HTML)');
+    r = run('verify');
+    ok(r.status === 1 && last(r) === 'release: blocked — verify 2.0.0: package.json 0.3.1', 'verify drift: ' + r.stdout);
+    fs.writeFileSync(path.join(d, 'package.json'), '{"version": "2.0.0"}\n');
+    r = run('verify');
+    ok(r.status === 0 && last(r) === 'release: verify 2.0.0 ok (CHANGELOG.md, package.json, .howl/devops/releases/2.0.0.html)', 'verify ok: ' + r.stdout);
+    fs.rmSync(path.join(d, '.howl/devops/releases/2.0.0.html'));
+    ok(/verify 2\.0\.0: \.howl\/devops\/releases\/2\.0\.0\.html missing$/.test(last(run('verify'))), 'verify notes missing');
+    ok(run('verify', '1.0.0').status === 2, 'verify takes no version');
+  } finally { fs.rmSync(d, { recursive: true, force: true }); fs.rmSync(lib, { recursive: true, force: true }); }
+  console.log('self-check: ok (empty -> blocked, patch/minor/major, pre-1.0, explicit, tag prefix, branch + clean checks, dry vs --apply cut, HTML notes + --lang, changelog -> HTML, Internal -> patch, red wiki check blocks cut, verify)');
   return 0;
 }
 
